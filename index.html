@@ -1,0 +1,195 @@
+<script>
+/* ---------------------------
+   Utility: navigation
+--------------------------- */
+const slides = Array.from(document.querySelectorAll('.slide'));
+let current = 0;
+
+function goToSlide(index){
+  if(index < 0 || index >= slides.length) return;
+
+  slides[current].classList.remove('active');
+  current = index;
+  slides[current].classList.add('active');
+
+  if(current === 5){
+    triggerCrackers();
+  } else {
+    stopCrackers();
+  }
+
+  if(current === 6){
+    const home = document.getElementById('homeBtn');
+    if(home) home.remove();
+  }
+}
+
+/* ---------------------------
+   Countdown clock
+--------------------------- */
+const countdownEl = document.getElementById('countdown');
+
+function getTargetDate(){
+  const now = new Date();
+  let year = now.getFullYear();
+  let target = new Date(year, 11, 2, 0, 0, 0);
+  if(now > target) target = new Date(year + 1, 11, 2, 0, 0, 0);
+  return target;
+}
+
+let target = getTargetDate();
+
+function updateCountdown(){
+  const now = new Date();
+  let diff = Math.max(0, target - now);
+
+  const days = Math.floor(diff / (1000*60*60*24));
+  diff -= days*1000*60*60*24;
+
+  const hrs = Math.floor(diff / (1000*60*60));
+  diff -= hrs*1000*60*60;
+
+  const mins = Math.floor(diff / (1000*60));
+  diff -= mins*1000*60;
+
+  const secs = Math.floor(diff / 1000);
+
+  const pad = n => String(n).padStart(2,'0');
+
+  countdownEl.textContent = `${pad(days)}d : ${pad(hrs)}h : ${pad(mins)}m : ${pad(secs)}s`;
+
+  if(days===0 && hrs===0 && mins===0 && secs===0){
+    countdownEl.textContent = `00d : 00h : 00m : 00s — It's Time!`;
+  }
+}
+
+updateCountdown();
+setInterval(updateCountdown, 1000);
+
+/* ---------------------------
+   Slide 0 OK → Slide 1
+--------------------------- */
+document.getElementById("okBtn").onclick = () => goToSlide(1);
+
+/* ---------------------------
+   Slide 1 Open → Slide 2
+--------------------------- */
+document.getElementById("openBtn").onclick = () => goToSlide(2);
+
+/* ---------------------------
+   Candles blow
+--------------------------- */
+const blowBtn = document.getElementById("blowBtn");
+const nextAfterBlow = document.getElementById("nextAfterBlow");
+const candleRow = document.getElementById("candleRow");
+
+blowBtn.onclick = () => {
+  candleRow.querySelectorAll(".candle").forEach(c => {
+    c.classList.add("out");
+    const flame = c.querySelector(".flame");
+    if(flame) flame.remove();
+  });
+
+  blowBtn.style.display = "none";
+  nextAfterBlow.style.display = "inline-block";
+};
+
+nextAfterBlow.onclick = () => goToSlide(3);
+
+/* ---------------------------
+   Cake cutting
+--------------------------- */
+const cutBtn = document.getElementById("cutBtn");
+const nextAfterCut = document.getElementById("nextAfterCut");
+const cake = document.getElementById("cake");
+const fallWrap = document.getElementById("fallWrap");
+
+let fallInterval;
+
+function spawnFallItem(){
+  const item = document.createElement("div");
+  item.className = "fall-item";
+  item.style.left = Math.random() * 100 + "vw";
+  item.style.animationDuration = (2.5 + Math.random()*2) + "s";
+  item.style.background = Math.random() > 0.5 ? "#ff6b9a" : "#6bb9ff";
+  fallWrap.appendChild(item);
+  setTimeout(() => item.remove(), 4000);
+}
+
+function startFall(){
+  fallInterval = setInterval(spawnFallItem, 200);
+}
+
+function stopFall(){
+  clearInterval(fallInterval);
+}
+
+cutBtn.onclick = () => {
+  cake.classList.add("cake-cut");
+  startFall();
+  cutBtn.style.display = "none";
+  nextAfterCut.style.display = "inline-block";
+};
+
+nextAfterCut.onclick = () => {
+  stopFall();
+  goToSlide(4);
+};
+
+/* ---------------------------
+   Slide 4: Show 6 quotes slowly
+--------------------------- */
+const quoteCards = document.querySelectorAll("#quotesGrid .quote-card");
+const nextAfterQuotes = document.getElementById("nextAfterQuotes");
+
+function showQuotes(){
+  quoteCards.forEach((card, i) => {
+    setTimeout(() => {
+      card.classList.add("show");
+      if(i === quoteCards.length - 1){
+        nextAfterQuotes.style.display = "inline-block";
+      }
+    }, i * 600);
+  });
+}
+
+document.getElementById("slide4").addEventListener("transitionend", showQuotes, { once:true });
+
+nextAfterQuotes.onclick = () => goToSlide(5);
+
+/* ---------------------------
+   Slide 5 crackers
+--------------------------- */
+const burstWrap = document.getElementById("burstWrap");
+let burstInterval;
+
+function triggerCrackers(){
+  burstInterval = setInterval(() => {
+    const p = document.createElement("div");
+    p.className = "burst-piece";
+    p.style.width = p.style.height = 12 + Math.random()*12 + "px";
+    p.style.left = Math.random()*100 + "%";
+    p.style.top = Math.random()*100 + "%";
+    p.style.background = `hsl(${Math.random()*360},80%,60%)`;
+    p.style.transition = "transform 0.8s, opacity 0.8s";
+    burstWrap.appendChild(p);
+
+    setTimeout(() => {
+      p.style.opacity = "0";
+      p.style.transform = "scale(2)";
+    }, 20);
+
+    setTimeout(() => p.remove(), 900);
+  }, 120);
+}
+
+function stopCrackers(){
+  clearInterval(burstInterval);
+}
+
+/* ---------------------------
+   Final slide replay
+--------------------------- */
+document.getElementById("replayBtn").onclick = () => location.reload();
+
+</script>
